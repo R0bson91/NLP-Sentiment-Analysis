@@ -8,7 +8,9 @@ Robert Kowalski · SGH · Inżynieria danych – Big Data · 2026
 
 Projekt porównuje klasyfikację wiadomości finansowych jako Bearish, Bullish i Neutral. Wykorzystuje [Twitter Financial News Sentiment](https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment) z 9 543 tweetami treningowymi i 2 388 walidacyjnymi. Główną miarą jest F1-Macro, która nadaje każdej klasie jednakową wagę.
 
-## Wyniki z Colaba
+## Porównanie modeli
+
+W zbiorze walidacyjnym znalazło się 347 wiadomości Bearish, 475 Bullish i 1 566 Neutral. W każdej macierzy pomyłek wiersze odpowiadają rzeczywistym klasom, a kolumny predykcjom.
 
 | Model | F1-Macro | Accuracy |
 | --- | ---: | ---: |
@@ -16,15 +18,79 @@ Projekt porównuje klasyfikację wiadomości finansowych jako Bearish, Bullish i
 | MLP + Word2Vec | 0.4317 | 0.59 |
 | FinBERT | 0.8417 | 0.88 |
 
-FinBERT uzyskał najwyższy wynik F1-Macro w porównaniu trzech modeli. Następnie osobny trening z wagami klas dał F1-Macro 0.8363 i accuracy 0.8735. Ten przebieg zapisał punkty kontrolne potrzebne do analizy tickerów.
+| Model | F1 Bearish | F1 Bullish | F1 Neutral |
+| --- | ---: | ---: | ---: |
+| Random Forest + TF-IDF | 0.63 | 0.71 | 0.89 |
+| MLP + Word2Vec | 0.16 | 0.40 | 0.74 |
+| FinBERT | 0.79 | 0.82 | 0.92 |
+
+### Random Forest i TF-IDF
+
+Model wykorzystuje 100 drzew oraz do 10 000 cech z unigramów i bigramów. Poprawnie rozpoznał 1 479 z 1 566 wiadomości neutralnych. Do klasy Neutral przypisał także 141 wiadomości Bearish i 156 Bullish.
+
+![Macierz pomyłek Random Forest i TF-IDF](results/krok-1-04-1.png)
+
+### MLP i Word2Vec
+
+Każdy tweet reprezentuje średnia 100-wymiarowych wektorów słów. Sieć z 64 neuronami w warstwie ukrytej poprawnie rozpoznała 39 z 347 wiadomości Bearish. To 11% tej klasy.
+
+![Macierz pomyłek MLP i Word2Vec](results/krok-2-05-1.png)
+
+W ciągu 20 epok strata treningowa stopniowo spadała. Strata walidacyjna wahała się między epokami i zakończyła trening na poziomie 0.9766.
+
+![Strata treningowa i walidacyjna MLP w 20 epokach](results/krok-2-05-2.png)
+
+### FinBERT
+
+Model dostrojony przez trzy epoki osiągnął najwyższy F1-Macro (0.8417). Rozpoznał 274 z 347 wiadomości Bearish i 386 z 475 Bullish. W obu klasach najczęstszą pomyłką było przypisanie wiadomości do klasy Neutral.
+
+![Macierz pomyłek FinBERT z porównania modeli](results/krok-3-02-1.png)
+
+### FinBERT z wagami klas
+
+W dodatkowym treningu zastosowano ważoną funkcję straty oraz zapis punktów kontrolnych po każdej epoce. Ten przebieg z kroku 4 przygotował model do analizy tickerów.
+
+| Epoka | Strata treningowa | Strata walidacyjna | F1-Macro | Accuracy |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.4910 | 0.5404 | 0.7629 | 0.7986 |
+| 2 | 0.2733 | 0.4162 | 0.8290 | 0.8673 |
+| 3 | 0.1542 | 0.4862 | 0.8363 | 0.8735 |
+
+![Macierz pomyłek FinBERT po treningu z wagami klas](results/krok-4-07-1.png)
 
 ## Analiza tickerów
 
-Końcowa komórka kroku 4 użyła `checkpoint-1791`. Zidentyfikowała tickery w 4 914 z 11 931 tweetów. Próg 15 wzmianek spełniło 61 instrumentów. Najwięcej wzmianek miał DIA (505). Najwyższy średni sentyment miał LOW (+0.597), a najniższy TJX (−0.737).
+Końcowa komórka kroku 4 użyła `checkpoint-1791` i objęła oba podzbiory TFNS. W 4 914 z 11 931 tweetów wykryto co najmniej jeden ticker. Ponieważ jeden tweet może dotyczyć kilku instrumentów, powstały 6 624 pary tweet–ticker. Spośród 1 373 unikalnych symboli 61 spełniło próg 15 wzmianek.
 
-![Top 15 instrumentów według liczby wzmianek, końcowy przebieg Colaba](results/krok-4-10-1.png)
+### Najczęściej omawiane instrumenty
 
-Wśród 131 tweetów o Tesli model oznaczył 37 jako negatywne, 72 jako neutralne i 22 jako pozytywne. Średni sentyment wyniósł −0.115.
+DIA był najczęściej rozpoznawanym tickerem (505 wzmianek). Kolejne miejsca zajęły TGT (284) i QQQ (261). TSLA znalazła się na dziesiątym miejscu (131).
+
+![15 najczęściej omawianych spółek i aktywów](results/krok-4-10-1.png)
+
+### Polaryzacja sentymentu
+
+Kod przypisuje predykcjom negatywnym −1, neutralnym 0, a pozytywnym +1. Wynik instrumentu jest średnią tych wartości. Najwyższy wynik miał LOW (+0.597), a najniższy TJX (−0.737).
+
+![Dziesięć najwyższych i dziesięć najniższych średnich ocen sentymentu](results/krok-4-10-2.png)
+
+### Mapa sentymentu
+
+Oś pozioma pokazuje liczbę wzmianek w skali logarytmicznej. Oś pionowa przedstawia średni sentyment. Wielkość punktu rośnie wraz z liczbą wzmianek. Kolor zielony oznacza wynik powyżej +0.2, czerwony poniżej −0.2, a szary przedział między tymi progami.
+
+![Mapa sentymentu i popularności 61 tickerów](results/krok-4-10-3.png)
+
+### Studium przypadku Tesli (TSLA)
+
+Wśród 131 tweetów o Tesli dominowały wiadomości neutralne. Różnica między 22 pozytywnymi i 37 negatywnymi ocenami daje średni sentyment −0.115. Odchylenie standardowe wyniosło 0.664, a średnia pewność predykcji 0.951.
+
+| Klasa | Liczba tweetów | Udział |
+| --- | ---: | ---: |
+| Bearish | 37 | 28.2% |
+| Neutral | 72 | 55.0% |
+| Bullish | 22 | 16.8% |
+
+![Rozkład sentymentu dla Tesli w 131 tweetach](results/krok-4-10-4.png)
 
 ## Układ projektu
 
@@ -33,7 +99,7 @@ Wśród 131 tweetów o Tesli model oznaczył 37 jako negatywne, 72 jako neutraln
 - [results/](results/) zawiera pliki PNG z głównego przebiegu. [Strona HTML](https://r0bson91.github.io/NLP-Sentiment-Analysis/) pokazuje ten sam przebieg i pozwala rozwinąć kod.
 - [requirements.txt](requirements.txt) zestawia zależności na podstawie logów Colaba. [Licencja MIT](LICENSE) obejmuje kod projektu. Zbiór TFNS i model [ProsusAI/finbert](https://huggingface.co/ProsusAI/finbert) mają własne warunki użytkowania.
 
-Źródłem kodu i wykresów są cztery notebooki Colab. Metadane komórek wskazują plik, numer komórki i skrót SHA-256 kodu. Opisy odnoszą się do tych źródeł.
+Źródłem kodu i wykresów są cztery notebooki Colab. Metadane komórek wskazują plik źródłowy, numer komórki i skrót SHA-256 opublikowanego kodu. Dla komórek z redakcją komentarzy i komunikatów zachowano też skrót oryginału.
 
 | Plik źródłowy | Główny notebook | Warianty |
 | --- | --- | --- |
@@ -53,15 +119,3 @@ Do obejrzenia wyników wystarczy [strona projektu](https://r0bson91.github.io/NL
 5. Uruchom komórkę 10 kroku 4 w tym samym katalogu. Zapisuje wykresy, zestawienia CSV i podsumowanie. Jeśli testujesz wcześniejsze warianty, użyj osobnych katalogów, ponieważ mają te same nazwy plików wynikowych.
 
 Lokalnie użyj osobnego środowiska Python 3.12 i zainstaluj biblioteki poleceniem `python -m pip install -r requirements.txt`. Oryginalne polecenia `!pip` w notebooku mogą zmienić wersje pakietów. Wyniki w repozytorium pochodzą z zapisanych przebiegów Colaba.
-
-## Wykresy głównego przebiegu
-
-- [Random Forest · macierz pomyłek](results/krok-1-04-1.png)
-- [MLP · macierz pomyłek](results/krok-2-05-1.png)
-- [MLP · krzywa uczenia](results/krok-2-05-2.png)
-- [FinBERT · porównanie modeli (0.8417)](results/krok-3-02-1.png)
-- [FinBERT · trening ważony (0.8363)](results/krok-4-07-1.png)
-- [Najczęściej omawiane instrumenty](results/krok-4-10-1.png)
-- [Polaryzacja sentymentu](results/krok-4-10-2.png)
-- [Sentyment a liczba wzmianek](results/krok-4-10-3.png)
-- [Tesla · rozkład sentymentu](results/krok-4-10-4.png)
