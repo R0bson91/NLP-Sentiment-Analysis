@@ -1,16 +1,20 @@
-# Python 3.13
-numpy==2.4.4
-pandas==3.0.2
-matplotlib==3.10.8
+# Python 3.12. Wersje odczytane z logów Colaba.
+numpy==2.0.2
+pandas==2.2.2
+matplotlib==3.10.0
 seaborn==0.13.2
-scikit-learn==1.8.0
-nltk==3.9.4
+scikit-learn==1.6.1
+nltk==3.9.1
 gensim==4.4.0
-tensorflow==2.21.0
-torch==2.12.0
-transformers==5.9.0
-datasets==4.8.5
-accelerate==1.13.0
-notebook==7.5.5
-ipykernel==7.2.0
-nbconvert==7.17.0
+torch==2.9.0
+transformers==5.1.0
+datasets==4.5.0
+pyarrow==23.0.0
+evaluate==0.4.6
+accelerate==1.12.0
+
+# Pakiety potrzebne do wykonania kodu, bez numerów wersji w logach.
+tensorflow>=2.18,<2.22
+tqdm
+notebook>=7,<8
+ipykernel
