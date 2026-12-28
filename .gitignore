@@ -1,0 +1,17 @@
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+finbert_results/
+logs/
+*.csv
+*.npy
+Krok_*.ipynb
+KROK_*.ipynb
+thesis_nlp_sentiment*.ipynb
+*_backup.ipynb
+*_fixed.ipynb
+*_report.txt
+*_summary.txt
+summary_stats.txt
+*.png
+!results/*.png

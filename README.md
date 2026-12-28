@@ -1,121 +1,53 @@
-# NLP-Based Financial Sentiment Analysis
-### Comparative Study: Random Forest · MLP + Word2Vec · FinBERT
+# Financial sentiment classification
 
-[![Open in nbviewer](https://img.shields.io/badge/Open%20in-nbviewer-orange?logo=jupyter)](https://nbviewer.org/github/R0bson91/NLP-Sentiment-Analysis/blob/main/thesis_nlp_sentiment_final.ipynb)
-[![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)](https://www.python.org/)
-[![Dataset](https://img.shields.io/badge/Dataset-TFNS%20%28HuggingFace%29-yellow)](https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment)
+[![View the full notebook on GitHub Pages](https://img.shields.io/badge/View%20notebook-GitHub%20Pages-176b85)](https://r0bson91.github.io/NLP-Sentiment-Analysis/) · [Jupyter notebook](sentiment.ipynb) · [Figures](results/)
 
----
+Robert · SGH postgraduate thesis project · 2026
 
-## Project Overview
+This project compares three approaches to classifying financial news as bearish, bullish or neutral. The [Twitter Financial News Sentiment dataset](https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment) contains 9,543 training tweets and 2,388 validation tweets.
 
-This project presents a **comparative analysis of three NLP approaches** applied to financial sentiment classification. Tweets from the Twitter Financial News Sentiment (TFNS) dataset are classified into three categories:
+## Validation results
 
-| Label | Meaning |
-|---|---|
-| 🐻 Bearish | Negative market outlook |
-| 🐂 Bullish | Positive market outlook |
-| ➖ Neutral | No clear directional signal |
+| Model | Macro F1 | Accuracy | Bearish F1 | Bullish F1 | Neutral F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Random Forest + TF-IDF | 0.7404 | 0.8224 | 0.6261 | 0.7101 | 0.8851 |
+| Word2Vec + MLP | 0.6177 | 0.6847 | 0.4968 | 0.5641 | 0.7921 |
+| FinBERT | **0.8376** | **0.8748** | **0.7850** | **0.8123** | **0.9156** |
 
-**Primary metric:** F1-Score Macro (chosen to handle class imbalance — Neutral dominates at ~65%)
+FinBERT leads on all three classes. Its largest gain over Random Forest is on bearish tweets, where F1 rises from 0.6261 to 0.7850. The revised Word2Vec and MLP pipeline improved from 0.4252 to 0.6177 macro F1 across runs. The changes were tested together, so the gain cannot be attributed to one parameter.
 
----
+Macro F1 averages the three class scores equally. Neutral tweets make up 65% of the training set. FinBERT checkpoint selection used the validation split, so these results describe validation performance.
 
-## Models Compared
+![FinBERT confusion matrix](results/finbert.png)
 
-| # | Model | Text Representation | Architecture | F1-Score Macro |
-|---|---|---|---|---|
-| 1 | Baseline | TF-IDF (10k features, bigrams) | Random Forest (100 trees) | ~0.68 |
-| 2 | Generation II | Word2Vec (dim=100, window=5) | MLP (Dense → Dropout → Softmax) | ~0.72 |
-| 3 | **Generation III** | **WordPiece tokenisation** | **FinBERT (fine-tuned BERT)** | **~0.84** |
+## Ticker analysis
 
----
+The notebook aggregates predictions from both splits for tickers with at least 15 matched tweets. It uses cashtags, uppercase symbols and whole company aliases. The mean score ranges from −1 (bearish) to +1 (bullish). A single tweet can contribute to multiple tickers. The analysis uses a single prediction per tweet and includes training examples.
 
-## Key Findings
+The rules matched 3,701 tweets and retained 47 tickers. QQQ leads with 256 tweets. Of 127 tweets mentioning TSLA, 63 were classified as neutral, 40 as bullish and 24 as bearish.
 
-- **FinBERT significantly outperforms** both classical approaches, confirming that domain-specific pre-training and contextual embeddings are crucial for financial NLP.
-- **TF-IDF + Random Forest** is a surprisingly competitive baseline, but loses word order and context.
-- **Word2Vec + MLP** improves upon TF-IDF by capturing semantic similarity, but averaging vectors loses sequential information.
-- The **Neutral class** is the hardest to classify across all models due to subtle linguistic cues.
+![Frequency and sentiment for the 15 most frequent tickers](results/tickers.png)
 
----
+[Sentiment by frequency](results/frequency.png) · [Tesla case study](results/tesla.png) · [Random Forest](results/random-forest.png) · [MLP](results/mlp.png) · [Training loss](results/mlp-loss.png)
 
-## Extended Analysis – Ticker-Level Sentiment
+## Run locally
 
-The final section applies FinBERT to generate **per-ticker sentiment scores** across the full TFNS dataset:
+Use Python 3.13 in a fresh virtual environment. The first run downloads the dataset, NLTK resources and [ProsusAI FinBERT](https://huggingface.co/ProsusAI/finbert). Set `PYTHONHASHSEED=42` before launching Jupyter to reproduce the Word2Vec initialization. Training time and scores can vary by hardware.
 
-- Hybrid ticker extraction (6 regex patterns, 342-ticker whitelist, 157 company→ticker mappings)
-- Batch inference with confidence scoring
-- Aggregated rankings: most bullish / most bearish tickers
-- Case study: Tesla ($TSLA) sentiment distribution
-- CSV exports for further analysis
-
----
-
-## Dataset
-
-**Twitter Financial News Sentiment (TFNS)**
-- Source: [HuggingFace – zeroshot/twitter-financial-news-sentiment](https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment)
-- Split: train + validation
-- Labels: 0 = Bearish, 1 = Bullish, 2 = Neutral
-
----
-
-## Requirements
-
-See [`requirements.txt`](requirements.txt) for the full list. Key libraries:
-
-```
-transformers · datasets · torch · scikit-learn · gensim · tensorflow · pandas · matplotlib · seaborn
+```powershell
+python -m pip install -r requirements.txt
+$env:PYTHONHASHSEED = "42"
+python -m notebook sentiment.ipynb
 ```
 
-Install all dependencies:
+In Colab, upload the notebook and requirements.txt, select a GPU runtime and run the setup cell. Restart the runtime if prompted, then start with the Data section.
 
-```bash
-pip install -r requirements.txt
-```
+## Project files
 
----
+- [sentiment.ipynb](sentiment.ipynb) contains the analysis, code and saved results.
+- [results/](results/) contains the seven figures exported from the notebook.
+- [requirements.txt](requirements.txt) lists the versions used locally.
+- [LICENSE](LICENSE) covers the project code under MIT. The dataset and model retain their original terms.
+- The gh-pages branch contains the standalone HTML export.
 
-## How to Run
-
-1. Clone the repository:
-```bash
-git clone https://github.com/R0bson91/NLP-Sentiment-Analysis.git
-```
-
-2. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-3. Open the notebook:
-```bash
-jupyter notebook thesis_nlp_sentiment_final.ipynb
-```
-
-> ⚠️ Fine-tuning FinBERT (Section 5) requires a **GPU**. Use Google Colab (Runtime → Change runtime type → T4 GPU) for best results.
-
----
-
-## Project Structure
-
-```
-NLP-Sentiment-Analysis/
-│
-├── thesis_nlp_sentiment_final.ipynb   # Main notebook (all models + analysis)
-├── requirements.txt                   # Python dependencies
-└── README.md                          # This file
-```
-
----
-
-## Limitations & Future Work
-
-- The TFNS dataset lacks timestamps, preventing direct sentiment–price correlation analysis.
-- FinBERT was fine-tuned for 3 epochs due to compute constraints — longer training may improve results.
-- Future work could explore **FinBERT + LSTM** hybrid architectures or larger LLMs (e.g. FinGPT).
-
----
-
-*Postgraduate thesis project · 2026*
+The Pages link depends on repository visibility and the GitHub plan. The figures are also available directly in this README.
