@@ -46,18 +46,6 @@ Model dostrojony przez trzy epoki osiągnął najwyższy F1-Macro (0.8417). Rozp
 
 ![Macierz pomyłek FinBERT z porównania modeli](results/krok-3-02-1.png)
 
-### FinBERT z wagami klas
-
-W dodatkowym treningu zastosowano ważoną funkcję straty oraz zapis punktów kontrolnych po każdej epoce. Ten przebieg z kroku 4 przygotował model do analizy tickerów.
-
-| Epoka | Strata treningowa | Strata walidacyjna | F1-Macro | Accuracy |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 0.4910 | 0.5404 | 0.7629 | 0.7986 |
-| 2 | 0.2733 | 0.4162 | 0.8290 | 0.8673 |
-| 3 | 0.1542 | 0.4862 | 0.8363 | 0.8735 |
-
-![Macierz pomyłek FinBERT po treningu z wagami klas](results/krok-4-07-1.png)
-
 ## Analiza tickerów
 
 Końcowa komórka kroku 4 użyła `checkpoint-1791` i objęła oba podzbiory TFNS. W 4 914 z 11 931 tweetów wykryto co najmniej jeden ticker. Ponieważ jeden tweet może dotyczyć kilku instrumentów, powstały 6 624 pary tweet–ticker. Spośród 1 373 unikalnych symboli 61 spełniło próg 15 wzmianek.
@@ -94,9 +82,9 @@ Wśród 131 tweetów o Tesli dominowały wiadomości neutralne. Różnica międz
 
 ## Układ projektu
 
-- [sentiment.ipynb](sentiment.ipynb) zawiera główny przebieg z 13 komórkami kodu i 9 wykresami. Każdy wykres znajduje się przy komórce, która go wygenerowała.
+- [sentiment.ipynb](sentiment.ipynb) zawiera główny przebieg z 13 komórkami kodu. Każdy wykres znajduje się przy komórce, która go wygenerowała.
 - [colab/warianty.ipynb](colab/warianty.ipynb) zawiera 8 pozostałych komórek przygotowawczych i eksperymentalnych z kroku 4. Warianty z 26 i 59 tickerami mają własne wyniki. Wariant z 26 tickerami daje ranking z TSLA na pierwszym miejscu (121 wzmianek).
-- [results/](results/) zawiera pliki PNG z głównego przebiegu. [Strona HTML](https://r0bson91.github.io/NLP-Sentiment-Analysis/) pokazuje ten sam przebieg i pozwala rozwinąć kod.
+- [results/](results/) zawiera osiem wykresów z tego README w formacie PNG. [Strona HTML](https://r0bson91.github.io/NLP-Sentiment-Analysis/) pokazuje pełny przebieg i pozwala rozwinąć kod.
 - [requirements.txt](requirements.txt) zestawia zależności na podstawie logów Colaba. [Licencja MIT](LICENSE) obejmuje kod projektu. Zbiór TFNS i model [ProsusAI/finbert](https://huggingface.co/ProsusAI/finbert) mają własne warunki użytkowania.
 
 Źródłem kodu i wykresów są cztery notebooki Colab. Metadane komórek wskazują plik źródłowy, numer komórki i skrót SHA-256 opublikowanego kodu. Dla komórek z redakcją komentarzy i komunikatów zachowano też skrót oryginału.
